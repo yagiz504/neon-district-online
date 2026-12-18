@@ -1,9 +1,13 @@
 {
-  "name": "metro-drive-online",
+  "name": "neon-district-online-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Browser-based 3D multiplayer city driving sandbox",
+  "description": "NEON DISTRICT ONLINE multiplayer WebSocket server",
   "main": "server.js",
-  "scripts": {"start": "node server.js"},
-  "dependencies": {"ws": "^8.18.0"}
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
 }

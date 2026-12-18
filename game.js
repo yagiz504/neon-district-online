@@ -196,21 +196,22 @@ for(let i=0;i<14;i++){
   traffic.push({mesh,axis,road,laneOffset,direction,offset,speed:13+(i%5)*2});
 }
 let yaw=0, speed=0, velocityX=0, velocityZ=0, camMode=0;
-let cameraOrbitYaw=0, cameraPitch=0.16, cameraDragging=false;
+let cameraOrbitYaw=0, cameraPitch=0.16;
 const canvas=renderer.domElement;
-canvas.addEventListener("contextmenu", e=>e.preventDefault());
-canvas.addEventListener("mousedown", e=>{
-  if(e.button===2){cameraDragging=true;canvas.classList.add("camera-dragging");e.preventDefault();}
+
+// Tıklandığında fareyi ekranın ortasına kilitle (GTA tarzı kamera).
+canvas.addEventListener("click",()=>{
+  if(document.pointerLockElement!==canvas) canvas.requestPointerLock?.();
 });
-addEventListener("mouseup", e=>{
-  if(e.button===2){cameraDragging=false;canvas.classList.remove("camera-dragging");}
-});
-addEventListener("mousemove", e=>{
-  if(!cameraDragging)return;
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("mousemove",e=>{
+  if(document.pointerLockElement!==canvas)return;
   cameraOrbitYaw -= e.movementX*0.0045;
   cameraPitch = THREE.MathUtils.clamp(cameraPitch + e.movementY*0.0035,-0.18,0.95);
 });
-addEventListener("blur",()=>{cameraDragging=false;canvas.classList.remove("camera-dragging");});
+document.addEventListener("pointerlockerror",()=>{
+  console.warn("Fare kilidi açılamadı. Oyun alanına tekrar tıkla.");
+});
 const keys={};
 addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==="c")camMode=(camMode+1)%2;});
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
@@ -227,14 +228,52 @@ brakeBtn.addEventListener("pointerdown",e=>{e.preventDefault();keys[" "]=true;})
 const remote=new Map();let myId=null,ws=null,sendTimer=0;
 function updateCount(){document.getElementById("players").textContent=(remote.size+1)+" sürücü";}
 function addRemote(p){if(remote.has(p.id))return;const mesh=makeCar(p.color);mesh.position.set(p.x,0,p.z);scene.add(mesh);remote.set(p.id,{mesh,target:new THREE.Vector3(p.x,0,p.z),targetYaw:p.yaw});}
+// Render üzerinde yayınladığımız WebSocket sunucusunun adresini buraya yazacağız.
+const MULTIPLAYER_SERVER_URL = "wss://YOUR-RENDER-SERVICE.onrender.com";
 function connect(){
- const proto=location.protocol==="https:"?"wss":"ws";ws=new WebSocket(`${proto}://${location.host}`);
- ws.onopen=()=>{document.getElementById("connection").textContent="Çevrimiçi";document.getElementById("dot").style.background="#58df91";};
- ws.onclose=()=>{document.getElementById("connection").textContent="Bağlantı kesildi";document.getElementById("dot").style.background="#e85c5c";setTimeout(connect,2500);};
- ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==="welcome"){myId=m.id;m.players.forEach(p=>{if(p.id!==myId)addRemote(p);});}
- if(m.type==="join"&&m.player.id!==myId)addRemote(m.player);
- if(m.type==="move"&&m.player.id!==myId){const r=remote.get(m.player.id);if(r){r.target.set(m.player.x,0,m.player.z);r.targetYaw=m.player.yaw;}}
- if(m.type==="leave"){const r=remote.get(m.id);if(r){scene.remove(r.mesh);remote.delete(m.id);}}updateCount();};
+ if(!MULTIPLAYER_SERVER_URL.startsWith("wss://") ||
+    MULTIPLAYER_SERVER_URL.includes("YOUR-RENDER-SERVICE")){
+   document.getElementById("connection").textContent="Sunucu adresi bekleniyor";
+   document.getElementById("dot").style.background="#e5b84b";
+   return;
+ }
+ try {
+  ws=new WebSocket(MULTIPLAYER_SERVER_URL);
+  ws.onopen=()=>{
+   document.getElementById("connection").textContent="Çevrimiçi";
+   document.getElementById("dot").style.background="#58df91";
+  };
+  ws.onclose=()=>{
+   document.getElementById("connection").textContent="Bağlantı kesildi";
+   document.getElementById("dot").style.background="#e85c5c";
+   setTimeout(connect,4000);
+  };
+  ws.onerror=()=>{
+   document.getElementById("connection").textContent="Sunucuya bağlanılamadı";
+   document.getElementById("dot").style.background="#e85c5c";
+  };
+  ws.onmessage=e=>{
+   let m;
+   try { m=JSON.parse(e.data); } catch { return; }
+   if(m.type==="welcome"){
+    myId=m.id;
+    m.players.forEach(p=>{if(p.id!==myId)addRemote(p);});
+   }
+   if(m.type==="join"&&m.player.id!==myId)addRemote(m.player);
+   if(m.type==="move"&&m.player.id!==myId){
+    const r=remote.get(m.player.id);
+    if(r){r.target.set(m.player.x,0,m.player.z);r.targetYaw=m.player.yaw;}
+   }
+   if(m.type==="leave"){
+    const r=remote.get(m.id);
+    if(r){scene.remove(r.mesh);remote.delete(m.id);}
+   }
+   updateCount();
+  };
+ } catch(err) {
+  document.getElementById("connection").textContent="Sunucu adresi hatalı";
+  document.getElementById("dot").style.background="#e85c5c";
+ }
 }
 connect();
 
