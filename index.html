@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>METRO DRIVE ONLINE</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="hud">
+  <div class="brand">METRO DRIVE <span>ONLINE</span></div>
+  <div class="status"><i id="dot"></i><span id="connection">Sunucuya bağlanıyor...</span><b id="players">1 sürücü</b></div>
+  <div class="help">W: GAZ&nbsp; • &nbsp; S: GERİ&nbsp; • &nbsp; A/D: DÖN&nbsp; • &nbsp; SPACE: FREN&nbsp; • &nbsp; SAĞ TIK + FARE: KAMERA</div>
+</div>
+<div id="speed"><strong id="kmh">000</strong><small>KM/H</small></div>
+<div id="crosshair">+</div>
+<div id="toast">Sağ fare tuşunu basılı tutup fareyi hareket ettirerek kamerayı çevir.</div>
+<div id="minimap"><canvas id="map" width="160" height="160"></canvas><span>ŞEHİR HARİTASI</span></div>
+<div id="touch">
+  <div class="pad"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div>
+  <button id="touchBrake">FREN</button>
+</div>
+<script type="module" src="game.js"></script>
+</body></html>
